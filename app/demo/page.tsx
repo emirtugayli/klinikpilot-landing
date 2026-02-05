@@ -12,11 +12,44 @@ export default function DemoPage({
   searchParams?: { paket?: string };
 }) {
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const paket = searchParams?.paket === "advanced" ? "KlinikPilot Advanced" : "KlinikPilot";
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
+    setError(null);
+    setSending(true);
+
+    const form = e.currentTarget;
+    const payload = {
+      adSoyad: (form.elements.namedItem("adSoyad") as HTMLInputElement).value.trim(),
+      klinikAdi: (form.elements.namedItem("klinikAdi") as HTMLInputElement).value.trim(),
+      telefon: (form.elements.namedItem("telefon") as HTMLInputElement).value.trim(),
+      email: (form.elements.namedItem("email") as HTMLInputElement).value.trim() || undefined,
+      paket: (form.elements.namedItem("paket") as HTMLSelectElement).value,
+      not: (form.elements.namedItem("not") as HTMLTextAreaElement).value.trim() || undefined,
+    };
+
+    try {
+      const res = await fetch("/api/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setError(data.error ?? "Bir hata oluştu. Lütfen tekrar deneyin.");
+        setSending(false);
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setError("Bağlantı hatası. Lütfen tekrar deneyin.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -59,6 +92,11 @@ export default function DemoPage({
               </div>
             ) : (
               <form className="space-y-4" onSubmit={handleSubmit}>
+                {error && (
+                  <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+                    {error}
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label
@@ -168,8 +206,8 @@ export default function DemoPage({
                     <br />
                     kabul etmiş olursunuz.
                   </p>
-                  <Button variant="primary" size="lg" type="submit">
-                    <span className="leading-none">Gönder</span>
+                  <Button variant="primary" size="lg" type="submit" disabled={sending}>
+                    <span className="leading-none">{sending ? "Gönderiliyor…" : "Gönder"}</span>
                   </Button>
                 </div>
               </form>
