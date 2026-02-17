@@ -31,15 +31,19 @@ function validateBody(body: unknown): body is DemoRequestBody {
 }
 
 function buildEmailHtml(data: DemoRequestBody): string {
+  const now = new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
   return `
-    <h2>Yeni demo talebi</h2>
+    <h2>Yeni Demo Talebi</h2>
+    <p><strong>Gönderim Tarihi:</strong> ${escapeHtml(now)}</p>
+    <hr/>
     <p><strong>Ad Soyad:</strong> ${escapeHtml(data.adSoyad)}</p>
     <p><strong>Klinik / Muayenehane:</strong> ${escapeHtml(data.klinikAdi)}</p>
     <p><strong>Telefon (WhatsApp):</strong> ${escapeHtml(data.telefon)}</p>
     <p><strong>E-posta:</strong> ${data.email ? escapeHtml(data.email) : "—"}</p>
     <p><strong>İlgi duyduğu paket:</strong> ${escapeHtml(data.paket)}</p>
     ${data.not ? `<p><strong>İhtiyaçlar:</strong><br/>${escapeHtml(data.not).replace(/\n/g, "<br/>")}</p>` : ""}
-    <p><em>Bu e-posta KlinikPilot web sitesi demo formundan gönderilmiştir.</em></p>
+    <hr/>
+    <p><em>Bu e-posta KlinikPilot web sitesi demo formundan otomatik olarak gönderilmiştir.</em></p>
   `.trim();
 }
 
@@ -80,7 +84,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const subject = `Demo talebi: ${body.klinikAdi} – ${body.adSoyad}`;
+  const subject = "KlinikPilot - Yeni Demo Talebi";
   const html = buildEmailHtml(body);
 
   try {
